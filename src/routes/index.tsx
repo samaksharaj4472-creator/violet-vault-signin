@@ -46,6 +46,7 @@ function LoginPage() {
     void supabase.auth.getSession().then(({ data }) => {
       if (data.session) void navigate({ to: "/vault" });
     });
+    // The app-wide listener in the root layout refreshes the router; this one only moves on.
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session) void navigate({ to: "/vault" });
     });

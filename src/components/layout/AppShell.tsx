@@ -48,14 +48,13 @@ export function AppShell({ profile, fallbackName, fallbackEmail, children }: App
   const percent = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
 
   const handleSignOut = async (scope: "local" | "global") => {
-    const { ok } = await signOut(scope);
+    const { ok } = await signOut(scope, queryClient);
     if (!ok) {
       toast.error("Could not sign you out. Please try again.");
       return;
     }
-    queryClient.clear();
     toast.success(scope === "global" ? "Signed out of all devices" : "Signed out");
-    await navigate({ to: "/" });
+    await navigate({ to: "/", replace: true });
   };
 
   return (

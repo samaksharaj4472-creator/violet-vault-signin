@@ -1,6 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Outlet, createFileRoute, redirect, useNavigate, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { Outlet, createFileRoute, redirect, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -26,15 +25,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const { user } = Route.useRouteContext();
-  const navigate = useNavigate();
   const { data: profile } = useSuspenseQuery(profileQueryOptions(user.id));
-
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") void navigate({ to: "/" });
-    });
-    return () => data.subscription.unsubscribe();
-  }, [navigate]);
 
   const meta = user.user_metadata as Record<string, unknown>;
   const metaName = typeof meta["full_name"] === "string" ? meta["full_name"] : "";
