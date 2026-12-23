@@ -14,6 +14,120 @@ export type Database = {
   }
   public: {
     Tables: {
+      folders: {
+        Row: {
+          color: string
+          created_at: string
+          icon: string
+          id: string
+          name: string
+          parent_id: string | null
+          trashed_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          name: string
+          parent_id?: string | null
+          trashed_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+          parent_id?: string | null
+          trashed_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folders_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      links: {
+        Row: {
+          created_at: string
+          description: string
+          favicon_url: string | null
+          folder_id: string | null
+          icon: string | null
+          id: string
+          last_check_ok: boolean | null
+          last_checked_at: string | null
+          last_opened_at: string | null
+          name: string
+          open_count: number
+          preview_image_url: string | null
+          tags: string[]
+          trashed_at: string | null
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          favicon_url?: string | null
+          folder_id?: string | null
+          icon?: string | null
+          id?: string
+          last_check_ok?: boolean | null
+          last_checked_at?: string | null
+          last_opened_at?: string | null
+          name: string
+          open_count?: number
+          preview_image_url?: string | null
+          tags?: string[]
+          trashed_at?: string | null
+          updated_at?: string
+          url: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          favicon_url?: string | null
+          folder_id?: string | null
+          icon?: string | null
+          id?: string
+          last_check_ok?: boolean | null
+          last_checked_at?: string | null
+          last_opened_at?: string | null
+          name?: string
+          open_count?: number
+          preview_image_url?: string | null
+          tags?: string[]
+          trashed_at?: string | null
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "links_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -53,7 +167,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      copy_folder: {
+        Args: {
+          _new_name?: string
+          _source_id: string
+          _target_parent_id: string
+        }
+        Returns: string
+      }
+      owns_folder: { Args: { _folder_id: string }; Returns: boolean }
+      record_link_open: { Args: { _link_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
