@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Stack is TanStack Start + Lovable Cloud (database, storage, Google sign-in), replacing the brief's Express/Prisma/R2. Why: only this stack runs and publishes here.
+- Signed-in pages live under `src/routes/_authenticated/` and render client-side (`ssr: false`). Why: the session is held in the browser, not in cookies.
+- Per-user access is enforced by database row-level policies and authenticated server functions, never by the route gate alone. Why: the gate only hides pages.
