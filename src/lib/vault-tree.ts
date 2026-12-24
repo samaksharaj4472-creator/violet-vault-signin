@@ -81,12 +81,15 @@ export function sortItems<T extends { name: string; updatedAt: string; createdAt
 }
 
 export interface VaultSearch {
+  folder?: string;
   view?: "list";
   sort?: "modified" | "newest";
 }
 
 export function validateVaultSearch(search: Record<string, unknown>): VaultSearch {
   const out: VaultSearch = {};
+  const folder = search["folder"];
+  if (typeof folder === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(folder)) out.folder = folder;
   if (search["view"] === "list") out.view = "list";
   const sort = search["sort"];
   if (sort === "modified" || sort === "newest") out.sort = sort;
@@ -106,4 +109,13 @@ export function parseTags(text: string): string[] {
     if (tags.length === 12) break;
   }
   return tags;
+}
+
+/** The address-bar state for a place in the vault; defaults (top level, grid, A to Z) are left out. */
+export function buildVaultSearch(folderId: string | null, view: "grid" | "list", sort: VaultSort): VaultSearch {
+  const out: VaultSearch = {};
+  if (folderId) out.folder = folderId;
+  if (view === "list") out.view = "list";
+  if (sort !== "name") out.sort = sort;
+  return out;
 }

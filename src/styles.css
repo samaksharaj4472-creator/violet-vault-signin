@@ -128,6 +128,13 @@
   --shadow-glow: 0 18px 50px -18px color-mix(in oklab, var(--primary) 55%, transparent);
   --shadow-panel: 0 1px 2px color-mix(in oklab, var(--primary) 8%, transparent),
     0 12px 32px -16px color-mix(in oklab, var(--primary) 22%, transparent);
+  /* Folder colours a person can pick */
+  --folder-violet: oklch(0.6 0.22 293);
+  --folder-pink: oklch(0.65 0.2 350);
+  --folder-blue: oklch(0.62 0.17 250);
+  --folder-green: oklch(0.65 0.16 155);
+  --folder-amber: oklch(0.72 0.15 75);
+  --folder-slate: oklch(0.58 0.03 270);
   --aurora-1: oklch(0.709 0.159 293.5 / 55%);
   --aurora-2: oklch(0.75 0.15 330 / 40%);
   --aurora-3: oklch(0.8 0.1 250 / 45%);
