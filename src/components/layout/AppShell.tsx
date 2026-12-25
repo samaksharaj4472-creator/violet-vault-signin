@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Clock, FolderLock, LogOut, MonitorSmartphone, Settings, Share2, Star, Trash2 } from "lucide-react";
+import { FolderLock, LogOut, MonitorSmartphone, Settings, Star, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -23,8 +23,6 @@ import type { Profile } from "@/lib/profile";
 
 const upcoming: { label: string; icon: LucideIcon }[] = [
   { label: "Favorites", icon: Star },
-  { label: "Recent", icon: Clock },
-  { label: "Shared", icon: Share2 },
   { label: "Trash", icon: Trash2 },
 ];
 
