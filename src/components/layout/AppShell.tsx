@@ -16,9 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Progress } from "@/components/ui/progress";
 import { signOut } from "@/lib/auth-actions";
-import { formatBytes } from "@/lib/format";
 import type { Profile } from "@/lib/profile";
 
 const upcoming: { label: string; icon: LucideIcon }[] = [
@@ -41,9 +39,6 @@ export function AppShell({ profile, fallbackName, fallbackEmail, children }: App
   const queryClient = useQueryClient();
   const name = profile?.displayName || fallbackName;
   const email = profile?.email || fallbackEmail;
-  const used = profile?.storageUsedBytes ?? 0;
-  const limit = profile?.storageLimitBytes ?? 0;
-  const percent = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
 
   const handleSignOut = async (scope: "local" | "global") => {
     const { ok } = await signOut(scope, queryClient);
@@ -84,15 +79,8 @@ export function AppShell({ profile, fallbackName, fallbackEmail, children }: App
             Settings
           </Link>
         </nav>
-        <div className="rounded-2xl border border-sidebar-border bg-card p-4 shadow-panel">
-          <div className="flex items-center justify-between text-xs font-medium">
-            <span className="text-foreground">Storage</span>
-            <span className="text-muted-foreground">{Math.round(percent)}%</span>
-          </div>
-          <Progress value={percent} className="mt-2 h-1.5" aria-label="Storage used" />
-          <p className="mt-2 text-xs text-muted-foreground">
-            {formatBytes(used)} of {formatBytes(limit)} used
-          </p>
+        <div className="flex justify-start">
+          <ThemeToggle />
         </div>
       </aside>
 
@@ -102,11 +90,11 @@ export function AppShell({ profile, fallbackName, fallbackEmail, children }: App
             <LogoMark />
             <span className="truncate font-display text-base font-semibold">Violet Vault</span>
           </Link>
-          <p className="hidden min-w-0 truncate text-sm text-muted-foreground md:block">
-            Signed in as <span className="font-medium text-foreground">{email}</span>
-          </p>
+          <div className="hidden md:block" aria-hidden="true" />
           <div className="flex shrink-0 items-center gap-1.5">
-            <ThemeToggle />
+            <div className="md:hidden">
+              <ThemeToggle />
+            </div>
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Open profile menu"
