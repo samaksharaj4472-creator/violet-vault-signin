@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { FolderLock, Link2, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { LogoMark } from "@/components/brand/Logo";
@@ -37,12 +36,21 @@ const points = [
   { icon: ShieldCheck, text: "Sign in securely with Google" },
 ];
 
+const SIGN_IN_ERROR = "Google sign-in didn't work. Nothing was changed — please try again.";
+
 function LoginPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Already signed in (or just returned from Google): go straight to the vault.
   useEffect(() => {
+    // Google sends people back here with an error in the address when sign-in was cancelled or refused.
+    const returned = new URLSearchParams(`${window.location.search}&${window.location.hash.slice(1)}`);
+    if (returned.has("error") || returned.has("error_description")) {
+      setError(SIGN_IN_ERROR);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     void supabase.auth.getSession().then(({ data }) => {
       if (data.session) void navigate({ to: "/vault" });
     });
@@ -55,10 +63,11 @@ function LoginPage() {
 
   const handleGoogle = async () => {
     setLoading(true);
+    setError(null);
     const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
     if (result.error) {
       setLoading(false);
-      toast.error("Google sign-in didn't complete. Please try again.");
+      setError(SIGN_IN_ERROR);
       return;
     }
     if (result.redirected) return;
@@ -91,8 +100,16 @@ function LoginPage() {
         </ul>
 
         <GoogleButton className="mt-8" loading={loading} onClick={() => void handleGoogle()} />
+        {error && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          >
+            {error}
+          </p>
+        )}
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          An account is created for you the first time you sign in.
+          Your files are private to you. We only use your Google account to sign you in.
         </p>
       </div>
     </main>
