@@ -19,9 +19,11 @@ import {
 import { signOut } from "@/lib/auth-actions";
 import type { Profile } from "@/lib/profile";
 
-const upcoming: { label: string; icon: LucideIcon }[] = [
-  { label: "Favorites", icon: Star },
-  { label: "Trash", icon: Trash2 },
+const sections: { to: "/vault" | "/favorites" | "/trash" | "/settings"; label: string; icon: LucideIcon }[] = [
+  { to: "/vault", label: "My Vault", icon: FolderLock },
+  { to: "/favorites", label: "Favorites", icon: Star },
+  { to: "/trash", label: "Trash", icon: Trash2 },
+  { to: "/settings", label: "Settings", icon: Settings },
 ];
 
 const navLink =
@@ -57,27 +59,12 @@ export function AppShell({ profile, fallbackName, fallbackEmail, children }: App
           <Logo />
         </Link>
         <nav aria-label="Main" className="mt-8 flex flex-1 flex-col gap-1">
-          <Link to="/vault" className={navLink}>
-            <FolderLock className="size-[18px]" aria-hidden="true" />
-            My Vault
-          </Link>
-          {upcoming.map(({ label, icon: Icon }) => (
-            <span
-              key={label}
-              aria-disabled="true"
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground/70"
-            >
+          {sections.map(({ to, label, icon: Icon }) => (
+            <Link key={to} to={to} className={navLink}>
               <Icon className="size-[18px]" aria-hidden="true" />
               {label}
-              <span className="ml-auto rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold tracking-wide text-secondary-foreground uppercase">
-                Soon
-              </span>
-            </span>
+            </Link>
           ))}
-          <Link to="/settings" className={navLink}>
-            <Settings className="size-[18px]" aria-hidden="true" />
-            Settings
-          </Link>
         </nav>
         <div className="flex justify-start">
           <ThemeToggle />
@@ -136,22 +123,18 @@ export function AppShell({ profile, fallbackName, fallbackEmail, children }: App
 
         <nav
           aria-label="Main"
-          className="glass fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 border-x-0 border-b-0 px-4 py-2 md:hidden"
+          className="glass fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-x-0 border-b-0 px-2 py-2 md:hidden"
         >
-          <Link
-            to="/vault"
-            className="flex flex-col items-center gap-1 rounded-xl py-1.5 text-xs font-medium text-muted-foreground data-[status=active]:text-primary"
-          >
-            <FolderLock className="size-5" aria-hidden="true" />
-            My Vault
-          </Link>
-          <Link
-            to="/settings"
-            className="flex flex-col items-center gap-1 rounded-xl py-1.5 text-xs font-medium text-muted-foreground data-[status=active]:text-primary"
-          >
-            <Settings className="size-5" aria-hidden="true" />
-            Settings
-          </Link>
+          {sections.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="flex min-w-0 flex-col items-center gap-1 rounded-xl py-1.5 text-xs font-medium text-muted-foreground data-[status=active]:text-primary"
+            >
+              <Icon className="size-5" aria-hidden="true" />
+              <span className="max-w-full truncate">{label}</span>
+            </Link>
+          ))}
         </nav>
       </div>
     </div>

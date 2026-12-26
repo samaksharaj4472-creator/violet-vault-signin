@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Copy, FolderInput, Globe, Link2, MoreVertical, Pencil, Trash2, Wifi } from "lucide-react";
+import { Copy, FolderInput, Globe, Link2, MoreVertical, Pencil, Star, StarOff, Trash2, Wifi } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { LINK_ICONS, folderColorVar, folderIcon } from "@/components/vault/appearance";
@@ -41,17 +41,43 @@ function ItemMenu({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+function ItemName({ name, favorite }: { name: string; favorite: boolean }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className="truncate text-sm font-semibold text-foreground">{name}</span>
+      {favorite ? (
+        <>
+          <Star className="size-3.5 shrink-0 fill-current text-primary" aria-hidden="true" />
+          <span className="sr-only">(favorite)</span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+function FavoriteMenuItem({ favorite, onToggle }: { favorite: boolean; onToggle: () => void }) {
+  const Icon = favorite ? StarOff : Star;
+  return (
+    <DropdownMenuItem onSelect={onToggle}>
+      <Icon className="size-4" aria-hidden="true" />
+      {favorite ? "Remove from favorites" : "Add to favorites"}
+    </DropdownMenuItem>
+  );
+}
+
+// Actions left out by a page (Favorites shows fewer) don't appear in the menu.
 interface FolderTileProps {
   folder: Folder;
   view: VaultView;
   search: VaultSearch;
-  onEdit: () => void;
-  onMove: () => void;
-  onCopy: () => void;
-  onDelete: () => void;
+  onToggleFavorite: () => void;
+  onEdit?: () => void;
+  onMove?: () => void;
+  onCopy?: () => void;
+  onDelete?: () => void;
 }
 
-export function FolderTile({ folder, view, search, onEdit, onMove, onCopy, onDelete }: FolderTileProps) {
+export function FolderTile({ folder, view, search, onToggleFavorite, onEdit, onMove, onCopy, onDelete }: FolderTileProps) {
   const Icon = folderIcon(folder.icon);
   const color = folderColorVar(folder.color);
   return (
@@ -64,28 +90,39 @@ export function FolderTile({ folder, view, search, onEdit, onMove, onCopy, onDel
           <Icon className="size-5" aria-hidden="true" />
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold text-foreground">{folder.name}</span>
+          <ItemName name={folder.name} favorite={folder.isFavorite} />
           <span className="block truncate text-xs text-muted-foreground">Folder · changed {formatRelative(folder.updatedAt)}</span>
         </span>
       </Link>
       <ItemMenu name={folder.name}>
-        <DropdownMenuItem onSelect={onEdit}>
-          <Pencil className="size-4" aria-hidden="true" />
-          Edit
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onMove}>
-          <FolderInput className="size-4" aria-hidden="true" />
-          Move
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onCopy}>
-          <Copy className="size-4" aria-hidden="true" />
-          Make a copy
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive">
-          <Trash2 className="size-4" aria-hidden="true" />
-          Delete
-        </DropdownMenuItem>
+        <FavoriteMenuItem favorite={folder.isFavorite} onToggle={onToggleFavorite} />
+        {onEdit ? (
+          <DropdownMenuItem onSelect={onEdit}>
+            <Pencil className="size-4" aria-hidden="true" />
+            Edit
+          </DropdownMenuItem>
+        ) : null}
+        {onMove ? (
+          <DropdownMenuItem onSelect={onMove}>
+            <FolderInput className="size-4" aria-hidden="true" />
+            Move
+          </DropdownMenuItem>
+        ) : null}
+        {onCopy ? (
+          <DropdownMenuItem onSelect={onCopy}>
+            <Copy className="size-4" aria-hidden="true" />
+            Make a copy
+          </DropdownMenuItem>
+        ) : null}
+        {onDelete ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive">
+              <Trash2 className="size-4" aria-hidden="true" />
+              Delete
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </ItemMenu>
     </li>
   );
@@ -126,14 +163,15 @@ interface LinkTileProps {
   link: LinkItem;
   view: VaultView;
   onOpen: () => void;
-  onEdit: () => void;
+  onToggleFavorite: () => void;
   onCopyUrl: () => void;
-  onMove: () => void;
-  onCheck: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onMove?: () => void;
+  onCheck?: () => void;
+  onDelete?: () => void;
 }
 
-export function LinkTile({ link, view, onOpen, onEdit, onCopyUrl, onMove, onCheck, onDelete }: LinkTileProps) {
+export function LinkTile({ link, view, onOpen, onToggleFavorite, onEdit, onCopyUrl, onMove, onCheck, onDelete }: LinkTileProps) {
   const opened =
     link.openCount > 0 && link.lastOpenedAt
       ? `Opened ${link.openCount} ${link.openCount === 1 ? "time" : "times"} · last ${formatRelative(link.lastOpenedAt)}`
@@ -142,7 +180,7 @@ export function LinkTile({ link, view, onOpen, onEdit, onCopyUrl, onMove, onChec
     <>
       <LinkIcon link={link} />
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold text-foreground">{link.name}</span>
+        <ItemName name={link.name} favorite={link.isFavorite} />
         <span className="block truncate text-xs text-muted-foreground">{hostnameOf(link.url)}</span>
         {view === "grid" && link.description ? (
           <span className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{link.description}</span>
@@ -177,27 +215,38 @@ export function LinkTile({ link, view, onOpen, onEdit, onCopyUrl, onMove, onChec
         <div className={layout}>{body}</div>
       )}
       <ItemMenu name={link.name}>
-        <DropdownMenuItem onSelect={onEdit}>
-          <Pencil className="size-4" aria-hidden="true" />
-          Edit
-        </DropdownMenuItem>
+        <FavoriteMenuItem favorite={link.isFavorite} onToggle={onToggleFavorite} />
+        {onEdit ? (
+          <DropdownMenuItem onSelect={onEdit}>
+            <Pencil className="size-4" aria-hidden="true" />
+            Edit
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={onCopyUrl}>
           <Copy className="size-4" aria-hidden="true" />
           Copy URL
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onMove}>
-          <FolderInput className="size-4" aria-hidden="true" />
-          Move
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onCheck}>
-          <Wifi className="size-4" aria-hidden="true" />
-          Check if link works
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive">
-          <Trash2 className="size-4" aria-hidden="true" />
-          Delete
-        </DropdownMenuItem>
+        {onMove ? (
+          <DropdownMenuItem onSelect={onMove}>
+            <FolderInput className="size-4" aria-hidden="true" />
+            Move
+          </DropdownMenuItem>
+        ) : null}
+        {onCheck ? (
+          <DropdownMenuItem onSelect={onCheck}>
+            <Wifi className="size-4" aria-hidden="true" />
+            Check if link works
+          </DropdownMenuItem>
+        ) : null}
+        {onDelete ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive">
+              <Trash2 className="size-4" aria-hidden="true" />
+              Delete
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </ItemMenu>
     </li>
   );

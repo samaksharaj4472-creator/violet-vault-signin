@@ -119,3 +119,17 @@ export function buildVaultSearch(folderId: string | null, view: "grid" | "list",
   if (sort !== "name") out.sort = sort;
   return out;
 }
+
+/** True when a place in the vault can still be opened: the top level, or a folder whose whole path is not in the trash. */
+export function isReachable(liveFolders: TreeFolder[], folderId: string | null): boolean {
+  return folderId === null || breadcrumbsFor(liveFolders, folderId) !== null;
+}
+
+export const TRASH_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Whole days an item has left in the trash before it is removed for good; 0 once the 30 days are up. */
+export function daysUntilPurge(trashedAt: string, now: number = Date.now()): number {
+  const left = new Date(trashedAt).getTime() + TRASH_DAYS * DAY_MS - now;
+  return Math.max(0, Math.ceil(left / DAY_MS));
+}

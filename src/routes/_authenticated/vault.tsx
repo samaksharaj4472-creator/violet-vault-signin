@@ -29,7 +29,9 @@ import {
   moveFolder,
   moveLink,
   recordLinkOpen,
+  setFolderFavorite,
   setFolderTrashed,
+  setLinkFavorite,
   setLinkTrashed,
   updateFolder,
   updateLink,
@@ -98,6 +100,7 @@ function VaultPage() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["folders", user.id] }),
       queryClient.invalidateQueries({ queryKey: ["links", user.id] }),
+      queryClient.invalidateQueries({ queryKey: ["trash", user.id] }),
     ]);
 
   const change = useMutation({
@@ -309,6 +312,7 @@ function VaultPage() {
                     folder={folder}
                     view={view}
                     search={buildVaultSearch(folder.id, view, sort)}
+                    onToggleFavorite={() => void run(() => setFolderFavorite(folder.id, !folder.isFavorite), folder.isFavorite ? "Removed from favorites" : "Added to favorites")}
                     onEdit={() => setDialog({ kind: "folder", folder })}
                     onMove={() => setDialog({ kind: "move-folder", folder })}
                     onCopy={() => void run(() => copyFolder(folder.id, folder.parentId, `${folder.name} copy`.slice(0, 120)), "Folder copied")}
@@ -330,6 +334,7 @@ function VaultPage() {
                     link={link}
                     view={view}
                     onOpen={() => opened.mutate(link.id)}
+                    onToggleFavorite={() => void run(() => setLinkFavorite(link.id, !link.isFavorite), link.isFavorite ? "Removed from favorites" : "Added to favorites")}
                     onEdit={() => setDialog({ kind: "link", link })}
                     onCopyUrl={() => void copyUrl(link)}
                     onMove={() => setDialog({ kind: "move-link", link })}

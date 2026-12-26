@@ -20,6 +20,7 @@ export type Database = {
           created_at: string
           icon: string
           id: string
+          is_favorite: boolean
           name: string
           parent_id: string | null
           trashed_at: string | null
@@ -32,6 +33,7 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          is_favorite?: boolean
           name: string
           parent_id?: string | null
           trashed_at?: string | null
@@ -43,6 +45,7 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          is_favorite?: boolean
           name?: string
           parent_id?: string | null
           trashed_at?: string | null
@@ -67,6 +70,7 @@ export type Database = {
           folder_id: string | null
           icon: string | null
           id: string
+          is_favorite: boolean
           last_check_ok: boolean | null
           last_checked_at: string | null
           last_opened_at: string | null
@@ -87,6 +91,7 @@ export type Database = {
           folder_id?: string | null
           icon?: string | null
           id?: string
+          is_favorite?: boolean
           last_check_ok?: boolean | null
           last_checked_at?: string | null
           last_opened_at?: string | null
@@ -106,6 +111,7 @@ export type Database = {
           folder_id?: string | null
           icon?: string | null
           id?: string
+          is_favorite?: boolean
           last_check_ok?: boolean | null
           last_checked_at?: string | null
           last_opened_at?: string | null
@@ -176,6 +182,7 @@ export type Database = {
         Returns: string
       }
       owns_folder: { Args: { _folder_id: string }; Returns: boolean }
+      purge_old_trash: { Args: Record<PropertyKey, never>; Returns: undefined }
       record_link_open: { Args: { _link_id: string }; Returns: undefined }
     }
     Enums: {

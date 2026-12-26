@@ -11,6 +11,7 @@ export interface Folder {
   name: string;
   color: string;
   icon: string;
+  isFavorite: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -29,6 +30,7 @@ export interface LinkItem {
   lastOpenedAt: string | null;
   lastCheckedAt: string | null;
   lastCheckOk: boolean | null;
+  isFavorite: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -49,11 +51,11 @@ export interface LinkInput {
   previewImageUrl: string | null;
 }
 
-const FOLDER_COLUMNS = "id, parent_id, name, color, icon, created_at, updated_at";
+const FOLDER_COLUMNS = "id, parent_id, name, color, icon, is_favorite, created_at, updated_at";
 const LINK_COLUMNS =
-  "id, folder_id, name, url, description, tags, icon, favicon_url, preview_image_url, open_count, last_opened_at, last_checked_at, last_check_ok, created_at, updated_at";
+  "id, folder_id, name, url, description, tags, icon, favicon_url, preview_image_url, open_count, last_opened_at, last_checked_at, last_check_ok, is_favorite, created_at, updated_at";
 
-type FolderRow = Pick<Tables<"folders">, "id" | "parent_id" | "name" | "color" | "icon" | "created_at" | "updated_at">;
+type FolderRow = Pick<Tables<"folders">, "id" | "parent_id" | "name" | "color" | "icon" | "is_favorite" | "created_at" | "updated_at">;
 type LinkRow = Omit<Tables<"links">, "user_id" | "trashed_at">;
 
 const toFolder = (row: FolderRow): Folder => ({
@@ -62,6 +64,7 @@ const toFolder = (row: FolderRow): Folder => ({
   name: row.name,
   color: row.color,
   icon: row.icon,
+  isFavorite: row.is_favorite,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -80,6 +83,7 @@ const toLink = (row: LinkRow): LinkItem => ({
   lastOpenedAt: row.last_opened_at,
   lastCheckedAt: row.last_checked_at,
   lastCheckOk: row.last_check_ok,
+  isFavorite: row.is_favorite,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -198,4 +202,130 @@ export async function setLinkTrashed(id: string, trashed: boolean): Promise<void
 export async function recordLinkOpen(id: string): Promise<void> {
   const { error } = await supabase.rpc("record_link_open", { _link_id: id });
   if (error) fail("Could not record the visit");
+}
+
+// ----- Favorites -----
+
+export const favoriteLinksQueryOptions = (userId: string) =>
+  queryOptions({
+    queryKey: ["links", userId, "favorites"],
+    queryFn: async (): Promise<LinkItem[]> => {
+      const rows: LinkItem[] = [];
+      for (;;) {
+        const { data, error } = await supabase
+          .from("links")
+          .select(LINK_COLUMNS)
+          .eq("user_id", userId)
+          .eq("is_favorite", true)
+          .is("trashed_at", null)
+          .order("created_at")
+          .order("id")
+          .range(rows.length, rows.length + PAGE - 1);
+        if (error) throw new Error("Could not load your favorites");
+        rows.push(...data.map(toLink));
+        if (data.length < PAGE) break;
+      }
+      return rows;
+    },
+  });
+
+export async function setFolderFavorite(id: string, favorite: boolean): Promise<void> {
+  const { error } = await supabase.from("folders").update({ is_favorite: favorite }).eq("id", id);
+  if (error) fail("Could not update your favorites");
+}
+
+export async function setLinkFavorite(id: string, favorite: boolean): Promise<void> {
+  const { error } = await supabase.from("links").update({ is_favorite: favorite }).eq("id", id);
+  if (error) fail("Could not update your favorites");
+}
+
+// ----- Trash -----
+
+export interface TrashedFolder extends Folder {
+  trashedAt: string;
+}
+
+export interface TrashedLink extends LinkItem {
+  trashedAt: string;
+}
+
+export interface Trash {
+  folders: TrashedFolder[];
+  links: TrashedLink[];
+}
+
+export const trashQueryOptions = (userId: string) =>
+  queryOptions({
+    queryKey: ["trash", userId],
+    queryFn: async (): Promise<Trash> => {
+      // Items that have sat in the trash for 30 days are removed for good before the list is read.
+      const purge = await supabase.rpc("purge_old_trash");
+      if (purge.error) throw new Error("Could not load your trash");
+
+      const folders: TrashedFolder[] = [];
+      for (;;) {
+        const { data, error } = await supabase
+          .from("folders")
+          .select(`${FOLDER_COLUMNS}, trashed_at`)
+          .eq("user_id", userId)
+          .not("trashed_at", "is", null)
+          .order("trashed_at", { ascending: false })
+          .order("id")
+          .range(folders.length, folders.length + PAGE - 1);
+        if (error) throw new Error("Could not load your trash");
+        for (const row of data) if (row.trashed_at) folders.push({ ...toFolder(row), trashedAt: row.trashed_at });
+        if (data.length < PAGE) break;
+      }
+
+      const links: TrashedLink[] = [];
+      for (;;) {
+        const { data, error } = await supabase
+          .from("links")
+          .select(`${LINK_COLUMNS}, trashed_at`)
+          .eq("user_id", userId)
+          .not("trashed_at", "is", null)
+          .order("trashed_at", { ascending: false })
+          .order("id")
+          .range(links.length, links.length + PAGE - 1);
+        if (error) throw new Error("Could not load your trash");
+        for (const row of data) if (row.trashed_at) links.push({ ...toLink(row), trashedAt: row.trashed_at });
+        if (data.length < PAGE) break;
+      }
+      return { folders, links };
+    },
+  });
+
+/** Brings a folder back; `toTop` puts it at the top of the vault when its old place is gone. */
+export async function restoreFolder(id: string, toTop: boolean): Promise<void> {
+  const { error } = await supabase
+    .from("folders")
+    .update(toTop ? { trashed_at: null, parent_id: null } : { trashed_at: null })
+    .eq("id", id);
+  if (error) fail("Could not bring the folder back");
+}
+
+export async function restoreLink(id: string, toTop: boolean): Promise<void> {
+  const { error } = await supabase
+    .from("links")
+    .update(toTop ? { trashed_at: null, folder_id: null } : { trashed_at: null })
+    .eq("id", id);
+  if (error) fail("Could not bring the link back");
+}
+
+// Only items already in the trash can be removed for good.
+export async function deleteFolderForever(id: string): Promise<void> {
+  const { error } = await supabase.from("folders").delete().eq("id", id).not("trashed_at", "is", null);
+  if (error) fail("Could not delete the folder");
+}
+
+export async function deleteLinkForever(id: string): Promise<void> {
+  const { error } = await supabase.from("links").delete().eq("id", id).not("trashed_at", "is", null);
+  if (error) fail("Could not delete the link");
+}
+
+export async function emptyTrash(userId: string): Promise<void> {
+  const links = await supabase.from("links").delete().eq("user_id", userId).not("trashed_at", "is", null);
+  if (links.error) fail("Could not empty the trash");
+  const folders = await supabase.from("folders").delete().eq("user_id", userId).not("trashed_at", "is", null);
+  if (folders.error) fail("Could not empty the trash");
 }
