@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { FolderDialog } from "@/components/vault/FolderDialog";
 import { LinkDialog } from "@/components/vault/LinkDialog";
 import { MoveDialog } from "@/components/vault/MoveDialog";
+import { VaultGate } from "@/components/vault/VaultGate";
 import { FolderTile, LinkTile } from "@/components/vault/VaultItems";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +39,7 @@ import {
   type Folder,
   type LinkItem,
 } from "@/lib/vault";
+import { isVaultUnlocked, lockVault, vaultHasPasswordQueryOptions } from "@/lib/vault-lock";
 import {
   breadcrumbsFor,
   buildVaultSearch,
@@ -51,7 +53,14 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/vault")({
   validateSearch: validateVaultSearch,
   loaderDeps: ({ search }) => ({ folder: search.folder ?? null }),
+  // Every time My Vault is opened it locks first; moving between its folders keeps it open.
+  beforeLoad: ({ cause, context }) => {
+    if (cause === "enter") void lockVault(context.queryClient);
+  },
   loader: async ({ context, deps }) => {
+    await context.queryClient.ensureQueryData(vaultHasPasswordQueryOptions(context.user.id));
+    // Locked: the password screen shows first, and the items load after it.
+    if (!isVaultUnlocked(context.user.id)) return;
     await Promise.all([
       context.queryClient.ensureQueryData(foldersQueryOptions(context.user.id)),
       context.queryClient.ensureQueryData(linksQueryOptions(context.user.id, deps.folder)),
@@ -71,7 +80,7 @@ export const Route = createFileRoute("/_authenticated/vault")({
   pendingComponent: VaultSkeleton,
   errorComponent: VaultError,
   notFoundComponent: () => <p className="text-sm text-muted-foreground">This page doesn't exist.</p>,
-  component: VaultPage,
+  component: LockedVaultPage,
 });
 
 type OpenDialog =
@@ -82,6 +91,15 @@ type OpenDialog =
   | null;
 
 const SORT_LABELS: Record<VaultSort, string> = { name: "Name", modified: "Last changed", newest: "Newest first" };
+
+function LockedVaultPage() {
+  const { user } = Route.useRouteContext();
+  return (
+    <VaultGate userId={user.id} loading={<VaultSkeleton />}>
+      <VaultPage />
+    </VaultGate>
+  );
+}
 
 function VaultPage() {
   const { user } = Route.useRouteContext();

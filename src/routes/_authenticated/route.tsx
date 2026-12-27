@@ -1,11 +1,13 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, redirect, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQueryOptions } from "@/lib/profile";
+import { keepVaultOpen } from "@/lib/vault-lock";
 
 // The session lives in the browser, so this gate and everything under it render client-side.
 // It only protects the pages: data stays protected by the database's per-user access rules.
@@ -26,6 +28,18 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthenticatedLayout() {
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(profileQueryOptions(user.id));
+  const queryClient = useQueryClient();
+
+  // Keeps an unlocked vault open while the app is, and locks it after the device was asleep for a while.
+  useEffect(() => {
+    const check = () => void keepVaultOpen(queryClient);
+    const timer = setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [queryClient]);
 
   const meta = user.user_metadata as Record<string, unknown>;
   const metaName = typeof meta["full_name"] === "string" ? meta["full_name"] : "";

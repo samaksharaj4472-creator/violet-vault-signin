@@ -3,6 +3,7 @@ import { Link, createFileRoute, useRouter, type ErrorComponentProps } from "@tan
 import { Star } from "lucide-react";
 import { toast } from "sonner";
 
+import { VaultGate } from "@/components/vault/VaultGate";
 import { FolderTile, LinkTile } from "@/components/vault/VaultItems";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,10 +15,14 @@ import {
   setLinkFavorite,
   type LinkItem,
 } from "@/lib/vault";
+import { isVaultUnlocked, vaultHasPasswordQueryOptions } from "@/lib/vault-lock";
 import { isReachable, sortItems } from "@/lib/vault-tree";
 
 export const Route = createFileRoute("/_authenticated/favorites")({
   loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(vaultHasPasswordQueryOptions(context.user.id));
+    // Locked: the password screen shows first, and the items load after it.
+    if (!isVaultUnlocked(context.user.id)) return;
     await Promise.all([
       context.queryClient.ensureQueryData(foldersQueryOptions(context.user.id)),
       context.queryClient.ensureQueryData(favoriteLinksQueryOptions(context.user.id)),
@@ -37,8 +42,17 @@ export const Route = createFileRoute("/_authenticated/favorites")({
   pendingComponent: FavoritesSkeleton,
   errorComponent: FavoritesError,
   notFoundComponent: () => <p className="text-sm text-muted-foreground">This page doesn't exist.</p>,
-  component: FavoritesPage,
+  component: LockedFavoritesPage,
 });
+
+function LockedFavoritesPage() {
+  const { user } = Route.useRouteContext();
+  return (
+    <VaultGate userId={user.id} loading={<FavoritesSkeleton />}>
+      <FavoritesPage />
+    </VaultGate>
+  );
+}
 
 function FavoritesPage() {
   const { user } = Route.useRouteContext();

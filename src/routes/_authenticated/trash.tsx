@@ -4,6 +4,7 @@ import { Globe, RotateCcw, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { VaultGate } from "@/components/vault/VaultGate";
 import { folderColorVar, folderIcon } from "@/components/vault/appearance";
 import {
   AlertDialog,
@@ -28,10 +29,14 @@ import {
   restoreLink,
   trashQueryOptions,
 } from "@/lib/vault";
+import { isVaultUnlocked, vaultHasPasswordQueryOptions } from "@/lib/vault-lock";
 import { TRASH_DAYS, daysUntilPurge, isReachable } from "@/lib/vault-tree";
 
 export const Route = createFileRoute("/_authenticated/trash")({
   loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(vaultHasPasswordQueryOptions(context.user.id));
+    // Locked: the password screen shows first, and the items load after it.
+    if (!isVaultUnlocked(context.user.id)) return;
     await Promise.all([
       context.queryClient.ensureQueryData(foldersQueryOptions(context.user.id)),
       context.queryClient.ensureQueryData(trashQueryOptions(context.user.id)),
@@ -51,7 +56,7 @@ export const Route = createFileRoute("/_authenticated/trash")({
   pendingComponent: TrashSkeleton,
   errorComponent: TrashError,
   notFoundComponent: () => <p className="text-sm text-muted-foreground">This page doesn't exist.</p>,
-  component: TrashPage,
+  component: LockedTrashPage,
 });
 
 type Confirm = { kind: "folder" | "link"; id: string; name: string } | { kind: "all" } | null;
@@ -60,6 +65,15 @@ function timeLeft(trashedAt: string): string {
   const days = daysUntilPurge(trashedAt);
   if (days <= 1) return "removed for good within a day";
   return `${days} days left`;
+}
+
+function LockedTrashPage() {
+  const { user } = Route.useRouteContext();
+  return (
+    <VaultGate userId={user.id} loading={<TrashSkeleton />}>
+      <TrashPage />
+    </VaultGate>
+  );
 }
 
 function TrashPage() {

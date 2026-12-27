@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { FolderLock, LogOut, MonitorSmartphone, Settings, Star, Trash2 } from "lucide-react";
+import { FolderLock, KeyRound, LogOut, MonitorSmartphone, Settings, Star, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -25,6 +25,9 @@ const sections: { to: "/vault" | "/favorites" | "/trash" | "/settings"; label: s
   { to: "/trash", label: "Trash", icon: Trash2 },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
+
+// The phone bar has room for four, so there "Change password" sits in the profile menu instead.
+const sideSections = [...sections, { to: "/change-password" as const, label: "Change password", icon: KeyRound }];
 
 const navLink =
   "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground";
@@ -59,7 +62,7 @@ export function AppShell({ profile, fallbackName, fallbackEmail, children }: App
           <Logo />
         </Link>
         <nav aria-label="Main" className="mt-8 flex flex-1 flex-col gap-1">
-          {sections.map(({ to, label, icon: Icon }) => (
+          {sideSections.map(({ to, label, icon: Icon }) => (
             <Link key={to} to={to} className={navLink}>
               <Icon className="size-[18px]" aria-hidden="true" />
               {label}
@@ -104,6 +107,12 @@ export function AppShell({ profile, fallbackName, fallbackEmail, children }: App
                   <Link to="/settings">
                     <Settings className="size-4" aria-hidden="true" />
                     Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="md:hidden">
+                  <Link to="/change-password">
+                    <KeyRound className="size-4" aria-hidden="true" />
+                    Change password
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void handleSignOut("local")}>

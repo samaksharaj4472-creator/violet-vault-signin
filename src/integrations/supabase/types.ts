@@ -168,11 +168,84 @@ export type Database = {
         }
         Relationships: []
       }
+      vault_locks: {
+        Row: {
+          attempts: number
+          created_at: string
+          password_hash: string
+          updated_at: string
+          user_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          password_hash: string
+          updated_at?: string
+          user_id: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          password_hash?: string
+          updated_at?: string
+          user_id?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vault_locks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vault_unlocks: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vault_unlocks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      change_vault_password: {
+        Args: { _new_password: string; _old_password: string }
+        Returns: Json
+      }
       copy_folder: {
         Args: {
           _new_name?: string
@@ -181,9 +254,18 @@ export type Database = {
         }
         Returns: string
       }
+      extend_vault_unlock: { Args: { _unlock_id: string }; Returns: boolean }
+      lock_vault: { Args: { _unlock_id: string }; Returns: undefined }
       owns_folder: { Args: { _folder_id: string }; Returns: boolean }
       purge_old_trash: { Args: Record<PropertyKey, never>; Returns: undefined }
       record_link_open: { Args: { _link_id: string }; Returns: undefined }
+      set_vault_password: { Args: { _password: string }; Returns: Json }
+      unlock_vault: { Args: { _password: string }; Returns: Json }
+      vault_check_password: { Args: { _password: string }; Returns: Json }
+      vault_grant_unlock: { Args: Record<PropertyKey, never>; Returns: Json }
+      vault_has_password: { Args: Record<PropertyKey, never>; Returns: boolean }
+      vault_is_open: { Args: Record<PropertyKey, never>; Returns: boolean }
+      vault_password_ok: { Args: { _password: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
