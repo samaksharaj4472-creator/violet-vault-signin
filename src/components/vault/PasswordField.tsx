@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { HINT_MAX_LENGTH } from "@/lib/vault-lock";
 
 interface PasswordFieldProps {
   label: string;
@@ -47,6 +48,34 @@ export function PasswordField({ label, value, onChange, autoComplete, hint, auto
           {hint}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+interface HintFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** The person's own reminder for their vault password. */
+export function HintField({ label, value, onChange }: HintFieldProps) {
+  const id = useId();
+  return (
+    <div className="grid gap-2 text-left">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        maxLength={HINT_MAX_LENGTH}
+        autoComplete="off"
+        className="h-11 rounded-xl"
+        aria-describedby={`${id}-help`}
+      />
+      <p id={`${id}-help`} className="text-xs text-muted-foreground">
+        A reminder only you understand. It can be seen on the lock screen, so don't write the password itself.
+      </p>
     </div>
   );
 }

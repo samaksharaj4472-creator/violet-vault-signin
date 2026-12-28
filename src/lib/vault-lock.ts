@@ -54,6 +54,17 @@ export const vaultHasPasswordQueryOptions = (userId: string) =>
     },
   });
 
+/** The reminder the person wrote for themselves, or null. Readable while the vault is locked. */
+export const vaultHintQueryOptions = (userId: string) =>
+  queryOptions({
+    queryKey: ["vault-hint", userId],
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.rpc("vault_password_hint");
+      if (error) throw new Error("Could not load the password hint");
+      return data;
+    },
+  });
+
 /** Locks this tab: forgets the pass, clears vault items from memory and ends the pass in the database. */
 export async function lockVault(queryClient: QueryClient): Promise<void> {
   const ended = pass;
@@ -80,7 +91,7 @@ export async function keepVaultOpen(queryClient: QueryClient): Promise<void> {
 }
 
 const MIN_LENGTH = 8;
-export const PASSWORD_HINT = `At least ${MIN_LENGTH} characters.`;
+export const PASSWORD_RULE = `At least ${MIN_LENGTH} characters.`;
 
 /** Null when the new password can be used, otherwise what to fix. */
 export function newPasswordProblem(password: string, repeated: string): string | null {
@@ -90,8 +101,18 @@ export function newPasswordProblem(password: string, repeated: string): string |
   return null;
 }
 
+export const HINT_MAX_LENGTH = 120;
+const HINT_REVEALS = "Your hint can't contain the password itself.";
+
+/** Null when the hint can be used, otherwise what to fix. An empty hint means no hint. */
+export function hintProblem(hint: string, password: string): string | null {
+  if (password !== "" && hint.toLowerCase().includes(password.toLowerCase())) return HINT_REVEALS;
+  if ([...hint.trim()].length > HINT_MAX_LENGTH) return `Keep the hint to ${HINT_MAX_LENGTH} characters.`;
+  return null;
+}
+
 const replySchema = z.object({
-  status: z.enum(["ok", "wrong", "blocked", "invalid", "not_set", "already_set"]),
+  status: z.enum(["ok", "wrong", "blocked", "invalid", "not_set", "already_set", "hint_reveals", "hint_too_long"]),
   unlock_id: z.string().optional(),
   attempts_left: z.number().optional(),
   retry_seconds: z.number().optional(),
@@ -100,6 +121,7 @@ type Reply = z.infer<typeof replySchema>;
 
 export type LockResult = { ok: true } | { ok: false; error: string };
 
+const WRONG_PASSWORD = "That password isn't right.";
 const UNREACHABLE = "Could not reach your vault. Check your connection and try again.";
 
 function refusal(reply: Reply, wrong: string): LockResult {
@@ -112,7 +134,9 @@ function refusal(reply: Reply, wrong: string): LockResult {
     const rest = left === 0 ? "No tries left for now." : `${left} ${left === 1 ? "try" : "tries"} left.`;
     return { ok: false, error: `${wrong} ${rest}` };
   }
-  if (reply.status === "invalid") return { ok: false, error: `Choose a different password. ${PASSWORD_HINT}` };
+  if (reply.status === "invalid") return { ok: false, error: `Choose a different password. ${PASSWORD_RULE}` };
+  if (reply.status === "hint_reveals") return { ok: false, error: HINT_REVEALS };
+  if (reply.status === "hint_too_long") return { ok: false, error: `Keep the hint to ${HINT_MAX_LENGTH} characters.` };
   if (reply.status === "already_set") return { ok: false, error: "Your vault already has a password." };
   return { ok: false, error: "Your vault doesn't have a password yet." };
 }
@@ -128,26 +152,36 @@ export async function unlockVault(userId: string, password: string): Promise<Loc
   const { data, error } = await supabase.rpc("unlock_vault", { _password: password });
   const reply = replySchema.safeParse(data);
   if (error || !reply.success) return { ok: false, error: UNREACHABLE };
-  return openWith(reply.data, userId, startedAt, "That password isn't right.");
+  return openWith(reply.data, userId, startedAt, WRONG_PASSWORD);
 }
 
-export async function setVaultPassword(userId: string, password: string): Promise<LockResult> {
+export async function setVaultPassword(userId: string, password: string, hint: string): Promise<LockResult> {
   const startedAt = Date.now();
-  const { data, error } = await supabase.rpc("set_vault_password", { _password: password });
+  const { data, error } = await supabase.rpc("set_vault_password", { _password: password, _hint: hint });
   const reply = replySchema.safeParse(data);
   if (error || !reply.success) return { ok: false, error: UNREACHABLE };
   return openWith(reply.data, userId, startedAt, "");
 }
 
-/** The database checks the old password, then ends every open pass, so the new one is asked for everywhere. */
+/** Saves the hint, or removes it when empty. The database checks the vault password first. */
+export async function saveVaultHint(password: string, hint: string): Promise<LockResult> {
+  const { data, error } = await supabase.rpc("set_vault_hint", { _password: password, _hint: hint });
+  const reply = replySchema.safeParse(data);
+  if (error || !reply.success) return { ok: false, error: UNREACHABLE };
+  return reply.data.status === "ok" ? { ok: true } : refusal(reply.data, WRONG_PASSWORD);
+}
+
+/** The database checks the old password and replaces the hint, then ends every open pass, so the new one is asked for everywhere. */
 export async function changeVaultPassword(
   oldPassword: string,
   newPassword: string,
+  hint: string,
   queryClient: QueryClient,
 ): Promise<LockResult> {
   const { data, error } = await supabase.rpc("change_vault_password", {
     _old_password: oldPassword,
     _new_password: newPassword,
+    _hint: hint,
   });
   const reply = replySchema.safeParse(data);
   if (error || !reply.success) return { ok: false, error: UNREACHABLE };

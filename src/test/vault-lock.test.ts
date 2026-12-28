@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
 
-import { changeVaultPassword, isVaultUnlocked, lockVault, newPasswordProblem, unlockVault } from "@/lib/vault-lock";
+import { changeVaultPassword, hintProblem, isVaultUnlocked, lockVault, newPasswordProblem, unlockVault } from "@/lib/vault-lock";
 import { Route } from "@/routes/_authenticated/vault";
 
 const USER = "user-1";
@@ -47,7 +47,7 @@ describe("vault lock", () => {
 
   it("refuses a password change when the old password is wrong", async () => {
     rpc.mockResolvedValueOnce({ data: { status: "wrong", attempts_left: 4 }, error: null });
-    const result = await changeVaultPassword("not the old one", "new password", queryClient);
+    const result = await changeVaultPassword("not the old one", "new password", "", queryClient);
     expect(result).toEqual({ ok: false, error: "The old password isn't right. 4 tries left." });
   });
 
@@ -55,5 +55,11 @@ describe("vault lock", () => {
     expect(newPasswordProblem("short", "short")).not.toBeNull();
     expect(newPasswordProblem("long enough", "long enougj")).not.toBeNull();
     expect(newPasswordProblem("long enough", "long enough")).toBeNull();
+  });
+
+  it("refuses a hint that gives the password away", () => {
+    expect(hintProblem("it is Blue-Tiger-9", "blue-tiger-9")).not.toBeNull();
+    expect(hintProblem("my favourite animal", "blue-tiger-9")).toBeNull();
+    expect(hintProblem("", "blue-tiger-9")).toBeNull();
   });
 });

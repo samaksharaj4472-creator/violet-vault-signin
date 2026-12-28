@@ -172,6 +172,7 @@ export type Database = {
         Row: {
           attempts: number
           created_at: string
+          hint: string | null
           password_hash: string
           updated_at: string
           user_id: string
@@ -181,6 +182,7 @@ export type Database = {
         Insert: {
           attempts?: number
           created_at?: string
+          hint?: string | null
           password_hash: string
           updated_at?: string
           user_id: string
@@ -189,6 +191,7 @@ export type Database = {
         Update: {
           attempts?: number
           created_at?: string
+          hint?: string | null
           password_hash?: string
           updated_at?: string
           user_id?: string
@@ -243,7 +246,7 @@ export type Database = {
     }
     Functions: {
       change_vault_password: {
-        Args: { _new_password: string; _old_password: string }
+        Args: { _hint?: string; _new_password: string; _old_password: string }
         Returns: Json
       }
       copy_folder: {
@@ -259,12 +262,24 @@ export type Database = {
       owns_folder: { Args: { _folder_id: string }; Returns: boolean }
       purge_old_trash: { Args: Record<PropertyKey, never>; Returns: undefined }
       record_link_open: { Args: { _link_id: string }; Returns: undefined }
-      set_vault_password: { Args: { _password: string }; Returns: Json }
+      set_vault_hint: {
+        Args: { _hint: string; _password: string }
+        Returns: Json
+      }
+      set_vault_password: {
+        Args: { _hint?: string; _password: string }
+        Returns: Json
+      }
       unlock_vault: { Args: { _password: string }; Returns: Json }
       vault_check_password: { Args: { _password: string }; Returns: Json }
       vault_grant_unlock: { Args: Record<PropertyKey, never>; Returns: Json }
       vault_has_password: { Args: Record<PropertyKey, never>; Returns: boolean }
+      vault_hint_problem: {
+        Args: { _hint: string; _password: string }
+        Returns: string
+      }
       vault_is_open: { Args: Record<PropertyKey, never>; Returns: boolean }
+      vault_password_hint: { Args: Record<PropertyKey, never>; Returns: string }
       vault_password_ok: { Args: { _password: string }; Returns: boolean }
     }
     Enums: {
