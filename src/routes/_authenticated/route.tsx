@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQueryOptions } from "@/lib/profile";
-import { keepVaultOpen } from "@/lib/vault-lock";
+import { keepVaultOpen, watchVaultInactivity } from "@/lib/vault-lock";
 
 // The session lives in the browser, so this gate and everything under it render client-side.
 // It only protects the pages: data stays protected by the database's per-user access rules.
@@ -30,14 +30,14 @@ function AuthenticatedLayout() {
   const { data: profile } = useSuspenseQuery(profileQueryOptions(user.id));
   const queryClient = useQueryClient();
 
-  // Keeps an unlocked vault open while the app is, and locks it after the device was asleep for a while.
+  // Two minutes without interaction locks all vault pages, including after device sleep.
   useEffect(() => {
+    const stopWatching = watchVaultInactivity(queryClient);
     const check = () => void keepVaultOpen(queryClient);
     const timer = setInterval(check, 60_000);
-    document.addEventListener("visibilitychange", check);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
+      stopWatching();
     };
   }, [queryClient]);
 

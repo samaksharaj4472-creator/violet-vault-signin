@@ -10,11 +10,13 @@ import { supabase } from "@/integrations/supabase/client";
 
 const PASS_MS = 15 * 60 * 1000;
 const RENEW_AFTER_MS = 4 * 60 * 1000;
+export const VAULT_IDLE_MS = 2 * 60 * 1000;
 
 interface Pass {
   userId: string;
   id: string;
   renewedAt: number;
+  lastActivityAt: number;
 }
 
 let pass: Pass | null = null;
@@ -76,11 +78,52 @@ export async function lockVault(queryClient: QueryClient): Promise<void> {
   await supabase.rpc("lock_vault", { _unlock_id: ended.id });
 }
 
+/** Interaction, not background requests or focus, keeps this tab unlocked. */
+export function watchVaultInactivity(queryClient: QueryClient): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const clear = () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
+  const check = () => {
+    clear();
+    if (!pass) return;
+    const remaining = VAULT_IDLE_MS - (Date.now() - pass.lastActivityAt);
+    if (remaining <= 0) {
+      // lockVault hides the contents immediately, even if the network is unavailable.
+      void lockVault(queryClient).catch(() => undefined);
+      return;
+    }
+    timer = setTimeout(check, remaining);
+  };
+  const activity = () => {
+    // Check before resetting: the first interaction after sleep must not revive an expired pass.
+    check();
+    if (!pass || document.visibilityState === "hidden") return;
+    pass.lastActivityAt = Date.now();
+    check();
+  };
+  const events = ["pointermove", "pointerdown", "keydown", "scroll", "wheel", "touchstart"] as const;
+  for (const event of events) document.addEventListener(event, activity, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("focus", check);
+  const unsubscribe = subscribe(check);
+  check();
+  return () => {
+    clear();
+    unsubscribe();
+    for (const event of events) document.removeEventListener(event, activity, true);
+    document.removeEventListener("visibilitychange", check);
+    window.removeEventListener("focus", check);
+  };
+}
+
 /** Called regularly while the app is open: keeps the pass alive, or locks when it has run out. */
 export async function keepVaultOpen(queryClient: QueryClient): Promise<void> {
   const current = pass;
   if (!current) return;
   const now = Date.now();
+  if (now - current.lastActivityAt >= VAULT_IDLE_MS) return lockVault(queryClient);
   if (now - current.renewedAt >= PASS_MS) return lockVault(queryClient);
   if (now - current.renewedAt < RENEW_AFTER_MS) return;
   const { data, error } = await supabase.rpc("extend_vault_unlock", { _unlock_id: current.id });
@@ -143,7 +186,7 @@ function refusal(reply: Reply, wrong: string): LockResult {
 
 function openWith(reply: Reply, userId: string, startedAt: number, wrong: string): LockResult {
   if (reply.status !== "ok" || !reply.unlock_id) return refusal(reply, wrong);
-  setPass({ userId, id: reply.unlock_id, renewedAt: startedAt });
+  setPass({ userId, id: reply.unlock_id, renewedAt: startedAt, lastActivityAt: startedAt });
   return { ok: true };
 }
 
