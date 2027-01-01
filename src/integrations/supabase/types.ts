@@ -262,6 +262,17 @@ export type Database = {
       owns_folder: { Args: { _folder_id: string }; Returns: boolean }
       purge_old_trash: { Args: Record<PropertyKey, never>; Returns: undefined }
       record_link_open: { Args: { _link_id: string }; Returns: undefined }
+      search_vault: {
+        Args: { _offset?: number; _query: string }
+        Returns: {
+          id: string
+          kind: string
+          location: string
+          name: string
+          parent_id: string
+          url: string
+        }[]
+      }
       set_vault_hint: {
         Args: { _hint: string; _password: string }
         Returns: Json

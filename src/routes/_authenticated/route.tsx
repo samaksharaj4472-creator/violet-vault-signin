@@ -13,6 +13,8 @@ import { keepVaultOpen, watchVaultInactivity } from "@/lib/vault-lock";
 // It only protects the pages: data stays protected by the database's per-user access rules.
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { searchText?: string } =>
+    typeof search["searchText"] === "string" ? { searchText: search["searchText"].slice(0, 200) } : {},
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/" });
@@ -45,7 +47,7 @@ function AuthenticatedLayout() {
   const metaName = typeof meta["full_name"] === "string" ? meta["full_name"] : "";
 
   return (
-    <AppShell profile={profile} fallbackName={metaName || user.email || "You"} fallbackEmail={user.email ?? ""}>
+    <AppShell userId={user.id} profile={profile} fallbackName={metaName || user.email || "You"} fallbackEmail={user.email ?? ""}>
       <Outlet />
     </AppShell>
   );

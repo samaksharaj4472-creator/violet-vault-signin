@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { QuickSearch } from "@/components/vault/QuickSearch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -33,13 +34,14 @@ const navLink =
   "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground";
 
 interface AppShellProps {
+  userId: string;
   profile: Profile | null;
   fallbackName: string;
   fallbackEmail: string;
   children: ReactNode;
 }
 
-export function AppShell({ profile, fallbackName, fallbackEmail, children }: AppShellProps) {
+export function AppShell({ userId, profile, fallbackName, fallbackEmail, children }: AppShellProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const name = profile?.displayName || fallbackName;
@@ -82,6 +84,7 @@ export function AppShell({ profile, fallbackName, fallbackEmail, children }: App
           </Link>
           <div className="hidden md:block" aria-hidden="true" />
           <div className="flex shrink-0 items-center gap-1.5">
+            <QuickSearch userId={userId} />
             <div className="md:hidden">
               <ThemeToggle />
             </div>
