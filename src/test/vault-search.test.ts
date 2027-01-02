@@ -44,4 +44,14 @@ describe("private quick search", () => {
     await lockVault(client);
     expect(client.getQueryData(["links", USER, "search", "work"])).toBeUndefined();
   });
+  it("discards a result that arrives after locking", async () => {
+    await open();
+    let finish: ((value: { data: { id: string }[]; error: null }) => void) | undefined;
+    rpc.mockReturnValueOnce({ abortSignal: () => new Promise((resolve) => { finish = resolve; }) });
+    const request = client.fetchInfiniteQuery(searchQueryOptions(USER, "work"));
+    rpc.mockResolvedValueOnce({ data: null, error: null });
+    await lockVault(new QueryClient());
+    finish?.({ data: [{ id: "private" }], error: null });
+    expect((await request).pages).toEqual([[]]);
+  });
 });

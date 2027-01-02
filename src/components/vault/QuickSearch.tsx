@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useLocation, useNavigate } from "@tanstack/react-router";
 import { Folder, Link2, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -15,19 +15,19 @@ const authRoute = getRouteApi("/_authenticated");
 export function QuickSearch({ userId }: { userId: string }) {
   const unlocked = useVaultUnlocked(userId);
   const { searchText } = authRoute.useSearch();
-  const update = authRoute.useNavigate();
+  const update = useNavigate();
+  const locationSearch = useLocation({ select: (location) => location.search });
+  const pathname = useLocation({ select: (location) => location.pathname });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const open = searchText !== undefined;
   const text = searchText ?? "";
   const [debounced, setDebounced] = useState(text);
-  const setText = (value: string | undefined) => void update({
-    search: (prev) => {
-      const { searchText: _removed, ...rest } = prev;
-      return value === undefined ? rest : { ...rest, searchText: value.slice(0, 200) };
-    },
-    replace: true,
-  });
+  const setText = (value: string | undefined) => {
+    const { searchText: _removed, ...rest } = locationSearch;
+    const to = pathname === "/settings" || pathname === "/favorites" || pathname === "/trash" || pathname === "/change-password" ? pathname : "/vault";
+    void update({ to, search: () => value === undefined ? rest : { ...rest, searchText: value.slice(0, 200) }, replace: true });
+  };
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(text), 250);
     return () => clearTimeout(timer);

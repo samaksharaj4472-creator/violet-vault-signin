@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { FolderLock, KeyRound, LogOut, MonitorSmartphone, Settings, Star, Trash2 } from "lucide-react";
+import { FolderLock, KeyRound, LogOut, MonitorSmartphone, Settings, Star, Trash2, Ellipsis } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { QuickSearch } from "@/components/vault/QuickSearch";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -91,14 +90,9 @@ export function AppShell({ userId, profile, fallbackName, fallbackEmail, childre
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Open profile menu"
-                className="rounded-full focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden"
+                className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden"
               >
-                <Avatar className="size-9 border border-border">
-                  {profile?.avatarUrl ? <AvatarImage src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" /> : null}
-                  <AvatarFallback className="bg-secondary text-sm font-semibold text-secondary-foreground">
-                    {name.slice(0, 1).toUpperCase() || "V"}
-                  </AvatarFallback>
-                </Avatar>
+                <Ellipsis className="size-5" aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60 rounded-xl">
                 <DropdownMenuLabel className="flex flex-col">
